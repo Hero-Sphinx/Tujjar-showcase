@@ -120,6 +120,7 @@ The browser and the webhook can also finish the same payment at the same moment.
 - builds SQL from strings or template literals
 - offers buy now, pay later, or shows a "was" price
 - commits a secret: Stripe, Google, Neon or Resend keys, private keys, `.env` files
+- calls the AI model (Gemini) from anywhere outside the one gated Amaanah module
 
 Each rule was proven by planting a violation and watching CI catch it.
 
@@ -134,30 +135,31 @@ Tujjār was built with Claude Code as the engineering team, under a house-rules 
 
 ## Quality gates
 
-- **93 automated tests** (Vitest). Every page is also checked in a real browser with Playwright at phone and desktop widths.
+- **135 automated tests** (Vitest). Every page is also checked in a real browser with Playwright at phone and desktop widths.
 - **CI, two jobs on every push:**
   - *App checks:* typecheck, lint, tests, build.
   - *Database schema:* on a throwaway Postgres, apply `schema.sql`, re-apply every migration twice to prove they are idempotent, check that the migrations alone build an identical database, and seed twice.
 
 ## Amaanah
 
-**Amaanah (أمانة, "trust") is a subscription AI assistant for Tujjār sellers**, built on Google Gemini.
+**Amaanah (أمانة, "trust") is a subscription AI assistant for Tujjār sellers**, built on Google Gemini, for $19.99 CAD a month.
 
-- **What it does for a seller:** drafts listings and descriptions, answers buyer questions from the shop's own catalogue, and summarises orders and payouts.
-- **How it is paid for:** sellers subscribe monthly through Stripe Billing. Card only, no interest and no pay-later. A per-shop monthly usage cap keeps model cost inside the subscription.
-- **What it may do alone:** it acts only through the same permission-checked server actions the seller uses. Nothing is published, refunded or sent to a buyer without the seller's approval.
-- **Accountability:** every action is written to an audit log, and evaluation tests check that it never oversteps the seller's permissions or uses another shop's data.
+- **What it does for a seller:** drafts listings from the seller's notes, drafts answers to buyers' questions from the product and the shop's terms, answers "how is my shop doing" from the shop's last 30 days of orders, payouts and stock, and emails the seller when a sale takes a product to its low-stock level.
+- **How it is paid for:** sellers subscribe monthly through Stripe Billing. Card only, no interest and no pay-later. Each shop gets 200 requests a month, claimed atomically, so model cost stays inside the subscription. Low-stock emails are free.
+- **What it may do alone:** nothing public. Every draft goes back to the seller, and only the seller's own button publishes an answer or saves a listing. A check rejects drafts that call a product halal without an approved, in-date certificate, or that invent discounts.
+- **Accountability:** every request is written to an audit log. Tests check that it reads only its own shop's data and never puts a buyer's name, email or address in a prompt, and a CI rule keeps every model call inside one gated module.
 
 ```mermaid
 flowchart LR
-  s["Seller"] -->|"asks"| a["Amaanah"]
+  s["Seller"] -->|"asks or drafts"| gate{"Subscribed and under the monthly cap?"}
+  gate -->|"no"| stop["Friendly message, nothing counted"]
+  gate -->|"yes"| a["Amaanah"]
   a --> g["Gemini"]
-  a -->|"proposes an action"| q{"Needs approval?"}
-  q -->|"draft or answer"| s
-  q -->|"publish, refund, message buyer"| ok["Seller approves"]
-  ok --> act["Permission-checked server action"]
-  act --> log[("Audit log")]
-  cap["Per-shop monthly usage cap (Stripe Billing plan)"] -.-> a
+  a -->|"draft"| check{"Honest? No unbacked halal claim, no fake discount"}
+  check -->|"yes"| s
+  s -->|"presses Publish or Save"| act["Permission-checked server action"]
+  a --> log[("Audit log")]
+  act --> log
 ```
 
 ## Author
