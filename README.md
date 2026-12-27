@@ -13,7 +13,7 @@ Built by **Abdullahi Salami** · [LinkedIn](https://www.linkedin.com/in/abdullah
 | For | What they get |
 |---|---|
 | **Buyers** | Search and categories, product pages with shipping and returns up front, one cart across many shops, card checkout, order tracking |
-| **Sellers** | A dashboard for listings, photos, halal certificates, orders, payouts and shop terms, plus a setup checklist |
+| **Sellers** | A dashboard for listings, photos, halal certificates, orders, payouts and shop terms, plus a setup checklist. Tujjār keeps 8% of the item price; each shop pays its share of the card fee, read from Stripe's balance transaction and split across the shops in an order |
 | **Admin** | Shop applications, certificate checks, listing takedowns, commission, refunds, and payouts or refunds that need a second look |
 
 Sign-in is by magic link. Payments run in Stripe test mode.
@@ -135,7 +135,7 @@ Tujjār was built with Claude Code as the engineering team, under a house-rules 
 
 ## Quality gates
 
-- **135 automated tests** (Vitest). Every page is also checked in a real browser with Playwright at phone and desktop widths.
+- **164 automated tests** (Vitest). Every page is also checked in a real browser with Playwright at phone and desktop widths.
 - **CI, two jobs on every push:**
   - *App checks:* typecheck, lint, tests, build.
   - *Database schema:* on a throwaway Postgres, apply `schema.sql`, re-apply every migration twice to prove they are idempotent, check that the migrations alone build an identical database, and seed twice.
@@ -144,8 +144,9 @@ Tujjār was built with Claude Code as the engineering team, under a house-rules 
 
 **Amaanah (أمانة, "trust") is a subscription AI assistant for Tujjār sellers**, built on Google Gemini, for $19.99 CAD a month.
 
-- **What it does for a seller:** drafts listings from the seller's notes, drafts answers to buyers' questions from the product and the shop's terms, answers "how is my shop doing" from the shop's last 30 days of orders, payouts and stock, and emails the seller when a sale takes a product to its low-stock level.
-- **How it is paid for:** sellers subscribe monthly through Stripe Billing. Card only, no interest and no pay-later. Each shop gets 200 requests a month, claimed atomically, so model cost stays inside the subscription. Low-stock emails are free.
+- **What it does for a seller:** drafts listings from the seller's notes or a product photo, translates listings into French for Quebec buyers, writes Instagram captions that link to the product, drafts answers to buyers' questions from the product and the shop's terms, and answers "how is my shop doing" from the shop's last 30 days.
+- **Planning, with no model involved:** a restock forecast ("sells out in about 9 days at this pace"), a Ramadan and Eid planner that shows what sold before the same season last year (Umm al-Qura dates, marked "expected"), low-stock emails, and a Friday summary email sent by a secret-protected cron, once per shop per week.
+- **How it is paid for:** sellers subscribe monthly through Stripe Billing. Card only, no interest and no pay-later. Each shop gets 200 requests a month, claimed atomically, so model cost stays inside the subscription. The planning features and emails are free.
 - **What it may do alone:** nothing public. Every draft goes back to the seller, and only the seller's own button publishes an answer or saves a listing. A check rejects drafts that call a product halal without an approved, in-date certificate, or that invent discounts.
 - **Accountability:** every request is written to an audit log. Tests check that it reads only its own shop's data and never puts a buyer's name, email or address in a prompt, and a CI rule keeps every model call inside one gated module.
 
